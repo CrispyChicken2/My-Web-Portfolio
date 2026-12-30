@@ -141,27 +141,6 @@ export function noiseTexture({ size = 512, seed = 3, contrast = 0.5, repeat = [1
   return finish(element, { srgb: false, repeat })
 }
 
-// The chair's back: a woven mesh, white where there is thread. Used as an
-// alpha map, so light passes between the threads.
-export function meshWeaveTexture() {
-  const [element, ctx] = canvas(256, 256)
-  ctx.fillStyle = '#000'
-  ctx.fillRect(0, 0, 256, 256)
-  ctx.strokeStyle = '#fff'
-  ctx.lineWidth = 3
-  for (let i = 0; i <= 256; i += 16) {
-    ctx.beginPath()
-    ctx.moveTo(i, 0)
-    ctx.lineTo(i, 256)
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.moveTo(0, i)
-    ctx.lineTo(256, i)
-    ctx.stroke()
-  }
-  return finish(element, { srgb: false, repeat: [9, 12] })
-}
-
 // The motherboard seen through the PC's glass: dark board, faint traces.
 export function circuitTexture() {
   const [element, ctx] = canvas(512, 1024)

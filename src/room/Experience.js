@@ -144,7 +144,6 @@ export class Experience {
 
     const chair = buildChair()
     scene.add(chair.chair)
-    noAO.push(...chair.noAO)
     report('chair')
     await frame()
 

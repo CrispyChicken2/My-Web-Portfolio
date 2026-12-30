@@ -146,7 +146,7 @@ the Section.
 `src/room/Experience.js` builds the scene and runs the loop. The models are
 in `src/room/world/` — one file per object, all assembled from rounded boxes,
 lathes, tubes and bent planes in centimetres (the desk top sits at 75). Their
-textures (oak, floor planks, the mesh weave, keycap legends…) are drawn on
+textures (oak, floor planks, keycap legends…) are drawn on
 canvases in `src/room/textures.js`. Sound is synthesised in
 `src/room/audio.js`. Nothing is downloaded.
 
