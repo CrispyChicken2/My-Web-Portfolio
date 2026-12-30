@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useLang } from '../../i18n'
 import LanguageToggle from './LanguageToggle'
 
-// The overlay on the Room: who this is, what they do, the time where the
-// Visitor is, and the three controls — sound, language, plain version. It
+// The overlay on the Room: who this is, the time where the Visitor is, and
+// the three controls — sound, language, plain version. It
 // types itself out on the Room's keyboard, then gets out of the way while
 // the camera is at the monitor.
 
@@ -50,20 +50,19 @@ function useClock(lang) {
 
 export default function Hud({ ui, view, muted, onMute, onType }) {
   const { t, lang } = useLang()
-  const [name, role] = t.meta.title.split(' — ')
+  const [name] = t.meta.title.split(' — ')
   const time = useClock(lang)
   const [step, setStep] = useState(0)
   const [helped, setHelped] = useState(false)
   const touch = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
 
   const typedName = useTyped(name, step >= 0, onType, () => setStep(1))
-  const typedRole = useTyped(role ?? '', step >= 1, onType, () => setStep(2))
   // The clock types its first reading, then simply keeps time.
   const [clockTyped, setClockTyped] = useState(false)
   const [firstReading] = useState(time)
-  const typedTime = useTyped(firstReading, step >= 2 && !clockTyped, onType, () => {
+  const typedTime = useTyped(firstReading, step >= 1 && !clockTyped, onType, () => {
     setClockTyped(true)
-    setStep(3)
+    setStep(2)
   })
 
   useEffect(() => {
@@ -71,9 +70,9 @@ export default function Hud({ ui, view, muted, onMute, onType }) {
   }, [view])
 
   const help = touch ? ui.hud.helpTouch : ui.hud.help
-  const typedHelp = useTyped(help, step >= 3 && !helped, onType)
-  // At the desk and at the monitor, the name and role step aside so they do
-  // not sit over the Screen. The clock and the three controls — sound,
+  const typedHelp = useTyped(help, step >= 2 && !helped, onType)
+  // At the desk and at the monitor, the name steps aside so it does not sit
+  // over the Screen. The clock and the three controls — sound,
   // language, plain version — stay, whatever the camera is doing.
   const overScreen = view === 'monitor' || view === 'desk'
 
@@ -92,24 +91,13 @@ export default function Hud({ ui, view, muted, onMute, onType }) {
               {typedName}
             </motion.p>
           )}
-          {typedRole && !overScreen && (
-            <motion.p
-              key="role"
-              className="room-tag"
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -6, transition: { duration: 0.25 } }}
-            >
-              {typedRole}
-            </motion.p>
-          )}
         </AnimatePresence>
         {(typedTime || clockTyped) && (
           <div className="room-hud-row">
             <p className="room-tag" aria-label={time}>
               {clockTyped ? time : typedTime}
             </p>
-            {step >= 3 && (
+            {step >= 2 && (
               <>
                 <motion.button
                   type="button"
