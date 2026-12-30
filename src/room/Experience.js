@@ -10,6 +10,7 @@ import { MOVES, createCamera, createRig } from './camera'
 import { createScreen } from './screen'
 import { createAudio } from './audio'
 import { clamp01 } from './framing'
+import { QUALITY, createQuality } from './quality'
 import { buildRoom } from './world/room'
 import { buildCables, buildDesk } from './world/desk'
 import { buildMonitor } from './world/monitor'
@@ -32,42 +33,6 @@ import { mergeRigid, mergeStatic } from './world/merge'
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
-// Three quality steps. The Room starts on the step the graphics chip is
-// likely to hold (see guessQuality) and steps down, one at a time, while the
-// first seconds run slow. `?quality=high|medium|low` forces one.
-//   · high   — ambient occlusion, bloom, fur, up to 2× pixels;
-//   · medium — bloom and fur, up to 1.5× pixels;
-//   · low    — no post-processing, no fur (the fabrics keep their sheen),
-//              smaller shadow maps, 1× pixels.
-const QUALITY = [
-  { name: 'high', pixelRatio: 2, ao: true, bloom: true, fur: true, shadow: 2048 },
-  { name: 'medium', pixelRatio: 1.5, ao: false, bloom: true, fur: true, shadow: 2048 },
-  { name: 'low', pixelRatio: 1, ao: false, bloom: false, fur: false, shadow: 1024 },
-]
-
-// A first guess from the graphics chip's name, so a weak laptop starts light
-// instead of stuttering through seconds of the full Room before stepping
-// down. Integrated Intel HD/UHD graphics, phones' and software renderers, or
-// a machine with little memory or few cores: low. Recent integrated
-// graphics (Iris Xe, Radeon integrated): medium. Anything else: high.
-function guessQuality(renderer) {
-  const forced = ['high', 'medium', 'low'].indexOf(new URLSearchParams(window.location.search).get('quality'))
-  if (forced >= 0) return forced
-  let chip = ''
-  try {
-    const gl = renderer.getContext()
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
-    chip = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
-  } catch {
-    /* no chip name: guess from the machine */
-  }
-  const cores = navigator.hardwareConcurrency || 8
-  const memory = navigator.deviceMemory || 8
-  if (/SwiftShader|llvmpipe|Software|Mali|Adreno|PowerVR|Intel\(R\) (U)?HD|Intel (U)?HD/i.test(chip) || cores <= 4 || memory <= 4) return 2
-  if (/Iris|Radeon\(TM\) Graphics|Radeon Graphics|Vega/i.test(chip)) return 1
-  return 0
-}
-
 // The character a key on the overlay stands for, as the code of the key
 // that types it — so the overlay typing itself out presses real keys.
 function codeFor(character) {
@@ -86,8 +51,6 @@ export class Experience {
     this.muted = readMuted()
     this.screenLevel = 0
     this.screenTarget = 0
-    this.qualityIndex = 0
-    this.frameTimes = []
   }
 
   async build(report) {
@@ -234,7 +197,8 @@ export class Experience {
     })
 
     // --- post-processing ---------------------------------------------------
-    this.qualityIndex = guessQuality(renderer)
+    // The step to draw at, and the watch that steps it down: ./quality.js.
+    this.quality = createQuality({ gl: renderer.getContext(), navigator, search: window.location.search })
     this.setupComposer(noAO)
     this.applyQuality()
     this.rig.update(0)
@@ -284,7 +248,7 @@ export class Experience {
   }
 
   applyQuality() {
-    const quality = QUALITY[this.qualityIndex]
+    const quality = QUALITY[this.quality.step]
     const ratio = Math.min(window.devicePixelRatio || 1, quality.pixelRatio)
     this.renderer.setPixelRatio(ratio)
     this.composer.setPixelRatio(ratio)
@@ -454,24 +418,13 @@ export class Experience {
 
     this.composer.render(delta)
     this.css.render(this.cssScene, this.camera)
-    this.watchFrameRate(delta)
-  }
 
-  // After the opening move has settled, sample a couple of seconds of frames
-  // and step the quality down once if they are too slow.
-  watchFrameRate(delta) {
-    if (!this.started || this.qualityIndex >= QUALITY.length - 1 || this.qualityChecked) return
-    this.frameTimes.push(delta)
-    if (this.frameTimes.length < 90) return
-    const recent = this.frameTimes.slice(-60)
-    const average = recent.reduce((sum, value) => sum + value, 0) / recent.length
-    this.frameTimes = []
-    if (average > 1 / 40) {
-      this.qualityIndex += 1
-      this.applyQuality()
-      this.events.emit('quality', QUALITY[this.qualityIndex].name)
-    } else {
-      this.qualityChecked = true
+    if (this.started) {
+      const step = this.quality.step
+      if (this.quality.frame(delta) !== step) {
+        this.applyQuality()
+        this.events.emit('quality', QUALITY[this.quality.step].name)
+      }
     }
   }
 }
