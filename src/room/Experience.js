@@ -59,7 +59,10 @@ export class Experience {
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.05
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    // Not PCFSoftShadowMap: three.js has retired it, and swaps it for this
+    // one on the first shadow pass — which would throw away every shader
+    // compiled for the old type in build(), and compile them all again.
+    renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.setSize(window.innerWidth, window.innerHeight)
     renderer.domElement.className = 'room-canvas'
     this.mount.appendChild(renderer.domElement)
@@ -207,7 +210,15 @@ export class Experience {
     this.setupComposer(noAO)
     this.applyQuality()
     this.rig.update(0)
+    // Every shader, compiled before the first frame for the state that frame
+    // draws in: into the composer's target, not straight to the canvas. A
+    // shader compiled for any other state is compiled again by the first
+    // frame, and on a first visit that alone held the Start card back by
+    // twenty seconds.
+    renderer.setRenderTarget(this.composer.readBuffer)
     await renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    if (import.meta.env.DEV) this.compiled = programsOf(renderer, scene)
     report('shaders')
 
     this.listen()
@@ -423,6 +434,7 @@ export class Experience {
 
     this.composer.render(delta)
     this.css.render(this.cssScene, this.camera)
+    if (import.meta.env.DEV && this.compiled) this.checkCompiled()
 
     if (this.started) {
       const step = this.quality.step
@@ -432,6 +444,31 @@ export class Experience {
       }
     }
   }
+
+  // In development, after the first frame: did it compile a shader that
+  // build() had not? Then the Loader waited for nothing — see build().
+  checkCompiled() {
+    const late = [...programsOf(this.renderer, this.scene)].filter(
+      ([material, program]) => this.compiled.get(material) !== program,
+    )
+    this.compiled = null
+    if (late.length === 0) return
+    console.warn(
+      `Room: the first frame had to compile shaders for ${late.length} material(s), a stall on every first visit. ` +
+        'Compile them in build(), for the state the frame draws in.',
+      late.map(([material]) => material.name || material.type),
+    )
+  }
+}
+
+// Every material in the scene and the shader it is drawn with right now.
+function programsOf(renderer, scene) {
+  const programs = new Map()
+  scene.traverse((object) => {
+    const materials = Array.isArray(object.material) ? object.material : object.material ? [object.material] : []
+    materials.forEach((material) => programs.set(material, renderer.properties.get(material).currentProgram))
+  })
+  return programs
 }
 
 const MUTE_KEY = 'room-muted'
