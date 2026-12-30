@@ -156,19 +156,25 @@ canvases in `src/room/textures.js`. Sound is synthesised in
   the dog glides down to his bed, framed wider than the monitor, and pointing
   away goes back to where the camera came from. The monitor
   Viewpoint is fitted to the window by `fitDistance` in
-  `src/room/framing.js`, the Room's tested seam.
+  `src/room/framing.js`, one of the Room's two tested seams.
 - **Screen** (`src/room/screen.js`): `screen.html` in an iframe at a fixed
   1720 × 720 (21:9), placed over the monitor's glass by a `CSS3DRenderer`, on top of
   the canvas. It is same-origin, so the Room listens to its keys and pointer
   directly: each key press pushes the matching key on the 3D keyboard, and the
   3D mouse follows the cursor.
-- **Quality**: three steps. *High*: ambient occlusion, bloom, fur, up to 2×
-  pixels. *Medium*: bloom and fur, 1.5×. *Low*: no post-processing, no fur,
-  smaller shadow maps, 1×. The Room guesses its starting step from the
-  graphics chip (integrated Intel HD/UHD, phone and software renderers, or a
-  machine with ≤ 4 cores or ≤ 4 GB start low; Iris Xe and integrated Radeon
-  start medium), then steps down while the first seconds average under
-  ~40 fps. `?quality=high|medium|low` forces a step.
+- **Quality** (`src/room/quality.js`, the Room's other tested seam): three
+  steps. *High*: ambient occlusion, bloom, fur, up to 2× pixels. *Medium*:
+  bloom and fur, 1.5×. *Low*: no post-processing, no fur, smaller shadow maps,
+  1×. The Room guesses its starting step from the graphics chip (integrated
+  Intel HD/UHD, phone and software renderers, or a machine with ≤ 4 cores or
+  ≤ 4 GB start low; Iris Xe and integrated Radeon start medium). Once the
+  Visitor presses Start, it checks twice, at the halfway point and at the end
+  of the opening move: if the frames since the last check averaged under
+  40 fps it steps down once, and if they did not it stops checking. A machine
+  that cannot hold the Room is on the lightest step by the time the camera
+  lands, whatever its frame rate, and the quality never changes after that.
+  `?quality=high|medium|low` forces a step, and a forced step is never
+  stepped down. See [issue #24](https://github.com/CrispyChicken2/My-Web-Portfolio/issues/24).
 - **Draw calls**: once built, every static mesh sharing a material is baked
   into one (`world/merge.js`), and each rigidly moving thing (a fan's rotor,
   the dog) into one of its own — a full frame is ~1,200 draw calls at high
@@ -267,6 +273,12 @@ build pipeline and no production dependency.
 - **`src/data/interface.test.js`** — the same, for the interface strings.
 - **`src/room/framing.test.js`** — the camera's easings start and end where
   they should, and the monitor is framed whatever the window's shape.
+- **`src/room/quality.test.js`** — the first guess for each kind of graphics
+  chip and machine, the forced step, and the requirement in issue #24: a
+  machine that cannot hold 40 fps is on the lightest step by the time the
+  2.6 s opening move lands, at 30, 25 or 20 fps. What the module reads from
+  the browser (the GL context, the navigator, the query string) is a fake
+  passed in, and the frames come from a fake machine.
 - **`src/screen/windows.test.js`** — the Screen's window manager: one window
   per app, focus and stacking, and no window dragged out of reach.
 
@@ -321,7 +333,8 @@ Static site (Vite → `dist/`), no backend, no runtime secrets.
 └── src/
     ├── room/                     # the Room
     │   ├── main.jsx              # entry: phone/WebGL check, then the overlay
-    │   ├── Experience.js         # renderer, scene, loop, input, quality
+    │   ├── Experience.js         # renderer, scene, loop, input
+    │   ├── quality.js            # the quality steps, the first guess, the watch
     │   ├── camera.js · framing.js# Viewpoints and moves · their arithmetic
     │   ├── screen.js · audio.js  # the iframe on the monitor · synthesised sound
     │   ├── palette.js · textures.js
