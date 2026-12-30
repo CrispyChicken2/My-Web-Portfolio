@@ -4,13 +4,13 @@ A personal, **bilingual (EN/FR)** portfolio in two forms:
 
 - **The Room** (`/`): a 3D evening desk — standing desk, 34-inch ultrawide,
   mechanical keyboard, a Lian Li O11 Dynamic Mini V2 gaming PC lit in
-  lavender, a BlackShark V2 X, an ergonomic chair with a headrest, shelves of
-  books and football trophies, and a springer spaniel asleep in his bed — that
-  the camera glides around. Point at the monitor and it fills the window: the
-  monitor runs the **Screen**, a Windows 11-style desktop whose browser window
-  holds the whole site's content. The mechanics follow
-  [henryheffernan.com](https://henryheffernan.com/); everything in the Room
-  is modelled, textured and voiced in code. See
+  lavender, a BlackShark V2 X, an ergonomic chair with a headrest, a laundry
+  basket, and a springer spaniel asleep in his bed, alone in the dark with no
+  walls around them — that the camera glides around. Point at the monitor and
+  it fills the window: the monitor runs the **Screen**, a Windows 11-style
+  desktop whose browser window holds the whole site's content. The mechanics
+  follow [henryheffernan.com](https://henryheffernan.com/); everything in the
+  Room is modelled, textured and voiced in code. See
   [ADR 0008](./docs/adr/0008-the-site-opens-on-a-room.md).
 - **The plain version** (`/classic.html`): the scrolling site described below.
   Phones, browsers without WebGL, and anyone who asks for it get this one.
@@ -180,6 +180,14 @@ canvases in `src/room/textures.js`. Sound is synthesised in
   the dog) into one of its own — a full frame is ~1,200 draw calls at high
   and ~560 at low, from ~2,700. Mark anything that moves on its own
   `userData.keep`, or it will be frozen into the merge.
+- **First visit**: every shader is compiled on the Loader's *shaders* line,
+  for the state the first frame draws in (into the post-processing target,
+  with `PCFShadowMap`). Compiled for anything else, the first frame compiles
+  them all again, which once held the Start card back by ~20 s. In
+  development the Room warns in the console when its first frame compiles a
+  shader the build had not. The Room has no walls for the same reason: see
+  [ADR 0009](./docs/adr/0009-the-room-drops-its-walls.md). On an Iris Xe
+  laptop, nothing cached, the Start card appears in 6.5–8.7 s.
 - **Reduced motion**: camera moves become cuts, the idle orbit and the
   pointer lean stop, the fans hold still and the RGB stops breathing.
 - **The PC** (`world/computer.js`) is the most detailed model: the case's
