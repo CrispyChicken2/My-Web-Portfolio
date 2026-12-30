@@ -25,8 +25,12 @@ const CHIPS = {
 
 const ordinary = { hardwareConcurrency: 8, deviceMemory: 8 }
 
+// The opening move lasts 2.6 s: MOVES.start in ./camera.js. The Experience
+// passes that in; it is written out here so that the tests state the number.
+const OPENING_MOVE = 2.6
+
 const start = ({ gl = chip(CHIPS.rtx), navigator = ordinary, search = '' } = {}) =>
-  createQuality({ gl, navigator, search })
+  createQuality({ gl, navigator, search, deadline: OPENING_MOVE })
 
 const stepOf = (quality) => QUALITY[quality.step].name
 
@@ -110,4 +114,23 @@ describe('the watch', () => {
     expect(drive(quality, 10).ends).toBe('low')
     expect(quality.step).toBe(QUALITY.length - 1)
   })
+
+  it('never steps down a step the query string forces', () => {
+    expect(drive(start({ search: '?quality=high' }), 20).ends).toBe('high')
+    expect(drive(start({ search: '?quality=medium' }), 20).ends).toBe('medium')
+  })
+})
+
+// Issue #24: a machine that cannot hold 40 fps is on the lightest step by the
+// time the opening move lands — the first frame on which 2.6 s is reached,
+// which is less than one frame past 2.6 s. 20 fps is the slowest rate the
+// watch can see: the Room caps a frame at 0.05 s before handing it over.
+describe('the requirement', () => {
+  it.each([30, 25, 20])(
+    'puts a machine drawing every step at %i fps on the lightest step by the time the opening move lands',
+    (fps) => {
+      const { reached } = drive(start(), fps)
+      expect(reached.low).toBeLessThan(OPENING_MOVE + 1 / fps)
+    },
+  )
 })

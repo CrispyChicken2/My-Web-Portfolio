@@ -5,7 +5,7 @@
 // context, the navigator, the query string — is passed in, which is what lets
 // it be tested on its own. See issue #24.
 
-// Three steps. `?quality=high|medium|low` forces one.
+// Three steps. `?quality=high|medium|low` forces one, which then never changes.
 //   · high   — ambient occlusion, bloom, fur, up to 2× pixels;
 //   · medium — bloom and fur, up to 1.5× pixels;
 //   · low    — no post-processing, no fur (the fabrics keep their sheen),
@@ -46,27 +46,49 @@ function guessStep(gl, navigator) {
 // The frame rate the Room must hold on any step but the lightest: 40 fps.
 const FRAME_BUDGET = 1 / 40
 
+// How many checkpoints the watch has: one per step it can step down, so that
+// a machine guessed high can reach the lightest step.
+const CHECKPOINTS = QUALITY.length - 1
+
 // `gl` is the renderer's WebGL context, `navigator` the browser's, and
-// `search` the page's query string. `step` is the step to draw at, an index
-// into QUALITY. Once the Visitor has pressed Start, call `frame(seconds)`
-// after every frame with that frame's time; it returns the step to draw at.
-export function createQuality({ gl, navigator, search }) {
+// `search` the page's query string. `deadline` is the length of the opening
+// move in seconds: by then the Room is on the step it will stay on.
+//
+// `step` is the step to draw at, an index into QUALITY. Once the Visitor has
+// pressed Start, call `frame(seconds)` after every frame with the same frame
+// time the camera moves by; it returns the step to draw at.
+export function createQuality({ gl, navigator, search, deadline }) {
   const forced = forcedStep(search)
   let step = forced >= 0 ? forced : guessStep(gl, navigator)
-  let frames = []
-  let settled = false
 
-  // Sample a couple of seconds of frames and step the quality down once if
-  // they are too slow; stop watching once a sample holds.
+  // A forced step is never watched: forcing one is how the Owner looks at it
+  // on purpose. Nor is the lightest: there is nothing below it.
+  let watching = forced < 0 && step < LIGHTEST
+  let elapsed = 0
+  let checkpoint = 1
+  let sum = 0
+  let count = 0
+
+  // The watch decides at checkpoints spread evenly over the opening move —
+  // with three steps, at half and at the whole of it — measured from Start
+  // rather than from each other, so the time one checkpoint overshoots by is
+  // not carried into the next: the last one falls on the frame the opening
+  // move lands on. At each, frames since the previous checkpoint averaging
+  // slower than the budget step the Room down once; frames within it mean
+  // the machine holds this step, and the watch stops.
   const frame = (seconds) => {
-    if (settled || step >= LIGHTEST) return step
-    frames.push(seconds)
-    if (frames.length < 90) return step
-    const recent = frames.slice(-60)
-    const average = recent.reduce((sum, value) => sum + value, 0) / recent.length
-    frames = []
+    if (!watching) return step
+    elapsed += seconds
+    sum += seconds
+    count += 1
+    if (elapsed < (deadline * checkpoint) / CHECKPOINTS - 1e-9) return step
+    const average = sum / count
+    sum = 0
+    count = 0
+    checkpoint += 1
     if (average > FRAME_BUDGET) step += 1
-    else settled = true
+    else watching = false
+    if (checkpoint > CHECKPOINTS || step >= LIGHTEST) watching = false
     return step
   }
 

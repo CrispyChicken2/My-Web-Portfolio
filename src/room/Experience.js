@@ -198,7 +198,12 @@ export class Experience {
 
     // --- post-processing ---------------------------------------------------
     // The step to draw at, and the watch that steps it down: ./quality.js.
-    this.quality = createQuality({ gl: renderer.getContext(), navigator, search: window.location.search })
+    this.quality = createQuality({
+      gl: renderer.getContext(),
+      navigator,
+      search: window.location.search,
+      deadline: MOVES.start.duration / 1000,
+    })
     this.setupComposer(noAO)
     this.applyQuality()
     this.rig.update(0)
