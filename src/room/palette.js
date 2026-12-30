@@ -60,8 +60,9 @@ export const palette = {
   ice: '#8fbdc4',
   violet: '#8d7dca',
   warm: '#ffd7aa',
-  moon: '#93a8d8',
+  moon: '#ffb16e', // ~3000 K: a lamp's warmth more than a moon's
   screenGlow: '#9fb7d6',
-  hemiSky: '#3b4560',
+  hemiSky: '#55433a',
   hemiGround: '#17130f',
+  fill: '#c09474',
 }

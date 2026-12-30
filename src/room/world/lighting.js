@@ -5,8 +5,7 @@ import { palette } from '../palette'
 import { SCREEN } from './monitor'
 
 // An evening desk in the dark. Three sources, each with a job:
-//   · the moon — cool night light from high on the left, the only hard
-//     shadows;
+//   · the key light — warm, from high on the left, the only hard shadows;
 //   · the monitor — its own glow, which only exists once the Screen is on;
 //   · the light bar — a warm pool on the keyboard (built in monitor.js).
 // Plus a faint sky/ground fill so nothing is pure black.
@@ -41,7 +40,7 @@ export function buildLighting(anchor) {
   screenGlow.rotation.y = Math.PI // a RectAreaLight shines down its -z; turn it to face out
   anchor.add(screenGlow)
 
-  const fill = new THREE.AmbientLight('#8090b0', 0.06)
+  const fill = new THREE.AmbientLight(palette.fill, 0.06)
   lights.add(fill)
 
   const setScreen = (level) => {
