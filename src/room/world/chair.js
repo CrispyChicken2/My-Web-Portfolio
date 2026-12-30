@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { palette } from '../palette'
-import { meshWeaveTexture, noiseTexture } from '../textures'
+import { noiseTexture } from '../textures'
 import { DEG, group, place, rbox, standard } from './kit'
 
 // An ergonomic high-back office chair — the kind sold for long days at a
@@ -9,11 +9,11 @@ import { DEG, group, place, rbox, standard } from './kit'
 //   · a moulded, upholstered seat cushion: dished in the middle, raised a
 //     little at the sides, two soft channels for the thighs, and a waterfall
 //     front edge that rolls away under the knees; piped round its top;
-//   · a tall mesh back drawn as a real spine curve: tilted pelvis support at
-//     the base, a strong lumbar bulge, the thoracic section reclining, the
-//     shoulders wrapping forward; the mesh wraps round the body more at the
-//     waist than at the shoulders;
-//   · an adjustable lumbar pad behind the mesh, with its knobs on the frame;
+//   · a tall padded back, upholstered like the seat, drawn as a real spine
+//     curve: tilted pelvis support at the base, a strong lumbar bulge, the
+//     thoracic section reclining, the shoulders wrapping forward; the back
+//     wraps round the body more at the waist than at the shoulders;
+//   · an adjustable lumbar pad behind the back, with its knobs on the frame;
 //   · a contoured, padded headrest on a sliding stem;
 //   · 4D arms with soft pads; a synchro-tilt mechanism with its paddles and
 //     tension knob; a gas lift; a polished five-star base on twin casters.
@@ -68,7 +68,7 @@ function seatCushion() {
   return geometry
 }
 
-// The back's mesh: in its own space, y up the spine from 0 to `length`, z
+// The back: in its own space, y up the spine from 0 to `length`, z
 // forward. The profile is a spine's: forward at the pelvis, a lumbar bulge,
 // then the recline handled by the frame's angle, the shoulders brought
 // forward again at the top. The width narrows at the waist and widens at
@@ -91,7 +91,12 @@ function backWidth(v) {
   return shoulders * top
 }
 
-function backMesh() {
+// The back's surface, padded by `pad` (+ forwards, − backwards): the padding
+// is fullest in the middle and thins to nothing at the edges, where both
+// faces meet under the rim.
+const PAD = { front: 2.6, rear: 1.2 }
+
+function backSurface(pad) {
   const { length, columns, rows } = BACK
   const geometry = new THREE.PlaneGeometry(2, length, columns, rows)
   const p = geometry.attributes.position
@@ -100,7 +105,25 @@ function backMesh() {
     const v = p.getY(i) / length + 0.5
     const half = backWidth(v)
     const wrap = (3 + 4 * Math.exp(-((v - 0.28) ** 2) / 0.04)) * u * u
-    p.setXYZ(i, u * half, v * length, backProfile(v) + wrap)
+    const puff = pad * Math.sqrt(Math.max(0, 1 - u ** 6)) * Math.sqrt(Math.max(0, 1 - (2 * v - 1) ** 8))
+    p.setXYZ(i, u * half, v * length, backProfile(v) + wrap + puff)
+  }
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+// The cushion's front, where the sitter leans.
+const backFront = () => backSurface(PAD.front)
+
+// Its rear, the side seen from the room: padded more softly, and turned to
+// face backwards.
+function backRear() {
+  const geometry = backSurface(-PAD.rear)
+  const index = geometry.index.array
+  for (let i = 0; i < index.length; i += 3) {
+    const first = index[i]
+    index[i] = index[i + 2]
+    index[i + 2] = first
   }
   geometry.computeVertexNormals()
   return geometry
@@ -153,11 +176,7 @@ export function buildChair() {
     bumpMap: noiseTexture({ seed: 61, contrast: 0.9, repeat: [7, 7] }),
     bumpScale: 0.3,
   })
-  const weave = meshWeaveTexture()
-  weave.repeat.set(16, 20)
-  const mesh = new THREE.MeshStandardMaterial({ color: '#16171b', roughness: 0.8, alphaMap: weave, alphaTest: 0.35, side: THREE.DoubleSide })
   const parts = []
-  const noAO = []
 
   // --- base, casters, lift -------------------------------------------------------
   for (let i = 0; i < 5; i += 1) {
@@ -212,11 +231,9 @@ export function buildChair() {
   const back = new THREE.Group()
   back.position.set(0, 49, -24.5)
   back.rotation.x = -12 * DEG
-  const membrane = place(backMesh(), mesh)
-  back.add(membrane)
-  noAO.push(membrane)
+  back.add(place(backFront(), upholstery), place(backRear(), upholstery))
   back.add(place(new THREE.TubeGeometry(backRim(), 260, 1.5, 10, true), frame))
-  // The adjustable lumbar pad behind the mesh, and its knobs on the frame.
+  // The adjustable lumbar pad behind the back, and its knobs on the frame.
   const lumbarY = BACK.length * 0.24
   const lumbar = place(superellipsoid([15, 4, 1.4], 0.4), frame, { at: [0, lumbarY, backProfile(0.24) - 2.6] })
   lumbar.geometry = lumbar.geometry.clone()
@@ -276,5 +293,5 @@ export function buildChair() {
   }
 
   const chair = group(parts, { at: [12, 0, 92], rotate: [0, 200 * DEG, 0], name: 'chair' })
-  return { chair, noAO }
+  return { chair }
 }

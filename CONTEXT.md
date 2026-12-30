@@ -191,13 +191,28 @@ _Avoid_: scale animation, parallax, transition
 ## The Room
 
 **Room**:
-The 3D evening desk the site opens on: a standing desk, a monitor, a
-keyboard, a mouse, a computer, a chair, the objects on the desk, shelves of
-books and trophies, and a sleeping dog in his bed, in the corner of a room.
-It is modelled in code, and like the Backdrop it carries no
+The 3D evening desk the site opens on, alone in the dark: a standing desk, a
+monitor, a keyboard, a mouse, a computer, a chair, the objects on the desk, a
+rug, a laundry basket, and a sleeping dog in his bed. There are no walls
+around it. It is modelled in code, and like the Backdrop it carries no
 meaning — nothing in it is a control except the monitor. See
-[ADR 0008](./docs/adr/0008-the-site-opens-on-a-room.md).
+[ADR 0008](./docs/adr/0008-the-site-opens-on-a-room.md) and
+[ADR 0009](./docs/adr/0009-the-room-drops-its-walls.md).
 _Avoid_: scene, 3D background, world
+
+**Loader**:
+What the Visitor reads while the Room is being put together: firmware-style
+lines, one per part of the Room as it is built. It is the only thing between
+opening the site and the Room, and it always offers the Plain version to a
+Visitor who would rather not wait. It ends in the Start card.
+_Avoid_: charging, loading screen, splash, progress bar
+
+**Start card**:
+The card that takes the Loader's place once the Room is ready: who this is,
+how to use the Room, a warning that it plays sound, and two presses — Start,
+which unlocks sound and sends the camera in, and the Plain version. Start is
+one of the places the Signal is spent.
+_Avoid_: splash, intro, welcome screen
 
 **Viewpoint**:
 One of the five places the Room's camera can be: loading, idle, desk,

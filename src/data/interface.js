@@ -48,8 +48,11 @@ const en = {
   },
 
   screen: {
+    boot: {
+      line: 'oscar-hunaut.dev',
+    },
     login: {
-      welcome: 'Welcome',
+      status: 'Opening the portfolio',
     },
     apps: {
       portfolio: 'Portfolio',
@@ -154,8 +157,11 @@ const fr = {
   },
 
   screen: {
+    boot: {
+      line: 'oscar-hunaut.dev',
+    },
     login: {
-      welcome: 'Bienvenue',
+      status: 'Ouverture du portfolio',
     },
     apps: {
       portfolio: 'Portfolio',

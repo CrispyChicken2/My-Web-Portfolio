@@ -52,7 +52,9 @@ export function createRig(camera, anchor, { reducedMotion, dog }) {
         ? { angle: 0, height: 0 }
         : idleSway(elapsed, { swing: 0.27, period: 72, lift: 9, liftPeriod: 47 })
       const angle = -31 * THREE.MathUtils.DEG2RAD + sway.angle
-      const radius = 282 + (camera.aspect < 1.2 ? 120 : 0)
+      // far enough out to take in the whole island: the laundry basket, the
+      // desk and the dog's corner
+      const radius = 367 + (camera.aspect < 1.2 ? 156 : 0)
       out.position.set(PIVOT.x + Math.sin(angle) * radius, 172 + sway.height, PIVOT.z + Math.cos(angle) * radius)
       out.target.copy(PIVOT)
     },

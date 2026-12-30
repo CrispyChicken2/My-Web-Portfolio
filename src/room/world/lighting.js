@@ -3,12 +3,9 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { palette } from '../palette'
 import { SCREEN } from './monitor'
-import { WALL_X, WALL_Z } from './room'
-import { DESK } from './desk'
 
-// An evening room. Four sources, each with a job:
-//   · the window — cool night light from the left, the only hard shadows;
-//   · the bias strip — ice-cyan washed up the wall behind the desk;
+// An evening desk in the dark. Three sources, each with a job:
+//   · the key light — warm, from high on the left, the only hard shadows;
 //   · the monitor — its own glow, which only exists once the Screen is on;
 //   · the light bar — a warm pool on the keyboard (built in monitor.js).
 // Plus a faint sky/ground fill so nothing is pure black.
@@ -21,7 +18,7 @@ export function buildLighting(anchor) {
   lights.add(new THREE.HemisphereLight(palette.hemiSky, palette.hemiGround, 0.5))
 
   const moon = new THREE.DirectionalLight(palette.moon, 1.15)
-  moon.position.set(WALL_X - 60, 230, 150)
+  moon.position.set(-265, 230, 150)
   moon.target.position.set(10, 70, 0)
   moon.castShadow = true
   moon.shadow.mapSize.set(2048, 2048)
@@ -36,16 +33,6 @@ export function buildLighting(anchor) {
   moon.shadow.radius = 5
   lights.add(moon, moon.target)
 
-  const windowGlow = new THREE.RectAreaLight(palette.moon, 2.2, 118, 136)
-  windowGlow.position.set(WALL_X + 1.5, 158, 92)
-  windowGlow.lookAt(0, 140, 92)
-  lights.add(windowGlow)
-
-  const bias = new THREE.RectAreaLight(palette.ice, 45, 140, 2.5)
-  bias.position.set(0, DESK.top - 4.5, -DESK.depth / 2 + 1.5)
-  bias.lookAt(0, DESK.top + 30, WALL_Z)
-  lights.add(bias)
-
   // The screen's glow sits on the glass and shines out of it. Off until the
   // Screen powers on.
   const screenGlow = new THREE.RectAreaLight(palette.screenGlow, 0, SCREEN.width, SCREEN.height)
@@ -53,7 +40,7 @@ export function buildLighting(anchor) {
   screenGlow.rotation.y = Math.PI // a RectAreaLight shines down its -z; turn it to face out
   anchor.add(screenGlow)
 
-  const fill = new THREE.AmbientLight('#8090b0', 0.06)
+  const fill = new THREE.AmbientLight(palette.fill, 0.06)
   lights.add(fill)
 
   const setScreen = (level) => {

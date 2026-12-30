@@ -2,11 +2,9 @@ import * as THREE from 'three'
 import { palette } from '../palette'
 import { noiseTexture, oakTexture } from '../textures'
 import { emissive, group, place, rbox, roundedPlate, standard } from './kit'
-import { WALL_Z } from './room'
 
 // A standing desk: a solid oak top on a black steel frame with two lifting
-// columns, a felt mat, and an LED strip along its back edge that washes the
-// wall behind it in ice-cyan.
+// columns, a felt mat, and an LED strip glowing along its back edge.
 
 export const DESK = { width: 160, depth: 76, top: 75, thickness: 3.2 }
 
@@ -53,54 +51,14 @@ export function buildDesk() {
     { at: [-6, top, 14], name: 'desk-mat' },
   )
 
-  // The bias light: a strip under the back edge of the top, facing the wall.
+  // The strip under the back edge of the top.
   const strip = place(rbox(140, 0.6, 1.2, 0.2), emissive(palette.ice, 5), {
     at: [0, top - thickness - 0.4, -depth / 2 + 2],
     cast: false,
     receive: false,
   })
 
-  return group([slab, ...frame, pad, padLight, tray, mat, strip, wallWash()], { name: 'desk' })
-}
-
-// The light the strip throws up the wall, painted on: a soft band that is
-// brightest at the desk's edge and gone a metre up. A real area light adds
-// the shading (lighting.js); this carries the colour the eye expects.
-function wallWash() {
-  const element = document.createElement('canvas')
-  element.width = 256
-  element.height = 256
-  const ctx = element.getContext('2d')
-  const vertical = ctx.createLinearGradient(0, 256, 0, 0)
-  vertical.addColorStop(0, 'rgba(255, 255, 255, 0)')
-  vertical.addColorStop(0.1, 'rgba(255, 255, 255, 0.85)')
-  vertical.addColorStop(0.32, 'rgba(255, 255, 255, 0.4)')
-  vertical.addColorStop(1, 'rgba(255, 255, 255, 0)')
-  ctx.fillStyle = vertical
-  ctx.fillRect(0, 0, 256, 256)
-  // fade the ends, wide enough that no edge is ever seen
-  ctx.globalCompositeOperation = 'destination-in'
-  const horizontal = ctx.createLinearGradient(0, 0, 256, 0)
-  horizontal.addColorStop(0, 'rgba(0, 0, 0, 0)')
-  horizontal.addColorStop(0.36, 'rgba(0, 0, 0, 1)')
-  horizontal.addColorStop(0.64, 'rgba(0, 0, 0, 1)')
-  horizontal.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  ctx.fillStyle = horizontal
-  ctx.fillRect(0, 0, 256, 256)
-  const texture = new THREE.CanvasTexture(element)
-  const wash = place(
-    new THREE.PlaneGeometry(300, 105),
-    new THREE.MeshBasicMaterial({
-      color: palette.ice,
-      map: texture,
-      transparent: true,
-      opacity: 0.32,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-    { at: [0, DESK.top - 10 + 105 / 2, WALL_Z + 0.25], cast: false, receive: false, name: 'wall-wash' },
-  )
-  return wash
+  return group([slab, ...frame, pad, padLight, tray, mat, strip], { name: 'desk' })
 }
 
 // The cables that run from the monitor arm and the computer down into the
