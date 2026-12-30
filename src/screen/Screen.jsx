@@ -7,14 +7,15 @@ import Window from './Window'
 import Taskbar from './Taskbar'
 import StartMenu from './StartMenu'
 import Wallpaper from './Wallpaper'
-import Avatar from './Avatar'
+import Avatar, { initialsOf } from './Avatar'
+import { useTyped } from './useTyped'
 import Browser, { BrowserTabs } from './apps/Browser'
 import Terminal, { TerminalTabs } from './apps/Terminal'
 import RecycleBin from './apps/RecycleBin'
-import { AppIcon, StartLogo } from './glyphs'
+import { AppIcon } from './glyphs'
 
 // The Screen: the desktop that runs on the Room's monitor, dressed as a dark
-// Windows 11 desktop. It powers on when the Room says so — the boot logo,
+// Windows 11 desktop. It powers on when the Room says so — the owner's boot,
 // the sign-in, the desktop — and opens the Portfolio by itself. From then on
 // it is an ordinary desktop: icons, windows, a taskbar, a start menu.
 //
@@ -88,12 +89,8 @@ export default function Screen() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.35 } }}
           >
-            <StartLogo size={92} />
-            <div className="os-spinner" aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <span key={i} style={{ animationDelay: `${i * 0.11}s` }} />
-              ))}
-            </div>
+            <Monogram />
+            <TypedLine text={ui.boot.line} delay={500} />
           </motion.div>
         )}
 
@@ -105,19 +102,9 @@ export default function Screen() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.45 } }}
           >
-            <Wallpaper blur />
-            <div className="os-login-card">
-              <Avatar size={150} />
-              <LoginName />
-              <p className="os-login-welcome">
-                <span className="os-spinner os-spinner-small" aria-hidden="true">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <span key={i} style={{ animationDelay: `${i * 0.11}s` }} />
-                  ))}
-                </span>
-                {ui.login.welcome}
-              </p>
-            </div>
+            <Avatar size={144} />
+            <LoginName />
+            <TypedLine text={ui.login.status} delay={300} speed={36} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -196,4 +183,22 @@ export default function Screen() {
 function LoginName() {
   const { t } = useLang()
   return <h1 className="os-login-name">{t.profile.name}</h1>
+}
+
+// The boot's mark: the owner's initials, flat, in the desktop's text colour.
+function Monogram() {
+  const { t } = useLang()
+  return <p className="os-monogram">{initialsOf(t.profile.name)}</p>
+}
+
+// One line typed out behind the Room's own caret — the block that types the
+// overlay — so the machine reads as the same desk's.
+function TypedLine({ text, delay, speed }) {
+  const typed = useTyped(text, { delay, speed })
+  return (
+    <p className="os-typed" aria-label={text}>
+      <span aria-hidden="true">{typed}</span>
+      <span className="os-caret" aria-hidden="true" />
+    </p>
+  )
 }

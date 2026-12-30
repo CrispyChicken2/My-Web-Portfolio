@@ -4,6 +4,7 @@ import { useLang } from '../../i18n'
 import { interfaceStrings } from '../../data/interface'
 import { social } from '../../data/content'
 import ImageSlot from '../../components/ImageSlot'
+import { useTyped } from '../useTyped'
 import './showcase.css'
 import {
   BriefcaseIcon,
@@ -112,26 +113,6 @@ function Heading({ label, children }) {
 }
 
 // --- Home --------------------------------------------------------------------
-
-function useTyped(text, speed = 42) {
-  const reduce = useReducedMotion()
-  const [count, setCount] = useState(reduce ? text.length : 0)
-  useEffect(() => {
-    if (reduce) {
-      setCount(text.length)
-      return undefined
-    }
-    setCount(0)
-    let i = 0
-    const id = setInterval(() => {
-      i += 1
-      setCount(i)
-      if (i >= text.length) clearInterval(id)
-    }, speed)
-    return () => clearInterval(id)
-  }, [text, speed, reduce])
-  return text.slice(0, count)
-}
 
 function Home({ t, go }) {
   const reduce = useReducedMotion()

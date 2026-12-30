@@ -15,7 +15,7 @@ const PETALS = [
   [-88, 280, 104, 4, 0.45],
 ]
 
-export default function Wallpaper({ blur = false }) {
+export default function Wallpaper() {
   const id = useId()
   const cx = 1500
   const cy = 600
@@ -25,7 +25,6 @@ export default function Wallpaper({ blur = false }) {
       viewBox="0 0 1720 720"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      style={blur ? { filter: 'blur(28px) brightness(0.62)', transform: 'scale(1.08)' } : undefined}
     >
       <defs>
         <radialGradient id={`${id}-glow`} cx="0.86" cy="0.82" r="0.65">

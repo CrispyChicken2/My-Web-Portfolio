@@ -194,14 +194,15 @@ canvases in `src/room/textures.js`. Sound is synthesised in
   real layout and fan mounts, the cooler, the graphics card. Its lavender
   comes from `palette.lavender`.
 
-`src/screen/` is the Screen, dressed as a dark Windows 11 desktop: a boot
-logo and sign-in, desktop icons, draggable and resizable windows (`windows.js`
-is the window manager, tested on its own), a centred taskbar whose language
-indicator is the EN/FR switch, and a start menu that lists the Projects under
-Recommended. The apps: the **Portfolio**, the site in a browser window
-(`apps/Browser.jsx` around `apps/Showcase.jsx`); a PowerShell-style
-**Terminal** (`apps/Terminal.jsx`) that answers from the content; and an
-empty **Recycle Bin**. Its colours are the `--os-*` Tokens.
+`src/screen/` is the Screen, dressed as a dark Windows 11 desktop: the owner's
+own boot (the initials, then the site's address typed out behind the Room's
+caret), a sign-in with the owner's photograph, desktop icons, draggable and
+resizable windows (`windows.js` is the window manager, tested on its own), a
+centred taskbar whose language indicator is the EN/FR switch, and a start menu
+that lists the Projects under Recommended. The apps: the **Portfolio**, the
+site in a browser window (`apps/Browser.jsx` around `apps/Showcase.jsx`); a
+PowerShell-style **Terminal** (`apps/Terminal.jsx`) that answers from the
+content; and an empty **Recycle Bin**. Its colours are the `--os-*` Tokens.
 
 ---
 

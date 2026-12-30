@@ -39,102 +39,74 @@ body {
 }
 
 /* --- boot and sign-in -------------------------------------------------------- */
+/* The machine says whose it is: the owner's initials, then the site's address
+   typed out under them; then his photograph and his name. The caret is the
+   Room's own, the block that types the overlay, and the only colour here. */
 
-.os-boot {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 110px;
-  padding-top: 80px;
-  background: var(--screen-off);
-}
-
-/* The ring of dots that chase each other round while Windows starts. */
-.os-spinner {
-  position: relative;
-  display: inline-block;
-  width: 40px;
-  height: 40px;
-}
-
-.os-spinner span {
-  position: absolute;
-  inset: 0;
-  animation: os-orbit 2.6s cubic-bezier(0.5, 0.15, 0.4, 0.85) infinite;
-}
-
-.os-spinner span::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  border-radius: 999px;
-  background: var(--os-text);
-}
-
-.os-spinner-small {
-  width: 22px;
-  height: 22px;
-  margin-right: 14px;
-}
-
-.os-spinner-small span::before {
-  width: 3px;
-  height: 3px;
-  margin-left: -1.5px;
-}
-
-@keyframes os-orbit {
-  0% {
-    transform: rotate(0deg);
-    opacity: 0;
-  }
-  8% {
-    opacity: 1;
-  }
-  70% {
-    transform: rotate(560deg);
-    opacity: 1;
-  }
-  85%,
-  100% {
-    transform: rotate(720deg);
-    opacity: 0;
-  }
-}
-
+.os-boot,
 .os-login {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-}
-
-.os-login-card {
-  position: absolute;
-  inset: 0;
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 16px;
+  padding-bottom: 48px; /* sits a little above the middle */
+}
+
+.os-boot {
+  gap: 24px;
+  background: var(--screen-off);
+}
+
+.os-login {
+  background: var(--os-wall);
+}
+
+.os-monogram {
+  margin: 0;
+  font-family: Archivo, var(--os-font);
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--os-text);
+}
+
+.os-typed {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  margin: 0;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 15px;
+  color: var(--os-text-3);
+}
+
+.os-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 4px;
+  background: var(--cursor);
+  animation: os-blink 1s step-end infinite;
+}
+
+@keyframes os-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
 }
 
 .os-login-name {
-  margin: 6px 0 0;
-  font-size: 30px;
-  font-weight: 600;
-}
-
-.os-login-welcome {
-  display: flex;
-  align-items: center;
-  margin: 8px 0 0;
-  font-size: 17px;
-  color: var(--os-text-2);
+  margin: 20px 0 8px;
+  font-family: Archivo, var(--os-font);
+  font-size: 28px;
+  font-weight: 500;
 }
 
 .os-avatar {
@@ -792,7 +764,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .os-spinner span {
+  .os-caret {
     animation: none;
   }
 }
