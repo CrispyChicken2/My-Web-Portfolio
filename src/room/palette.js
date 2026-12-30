@@ -3,9 +3,9 @@
 // which a CSS custom property can supply to WebGL. They live here, in one
 // place, so retheming the Room is still one edit.
 //
-// The scene is an evening desk: a dark cold room, a pale oak top, a warm
+// The scene is an evening desk alone in the dark: a pale oak top, a warm
 // pool from the monitor light bar, and the cold scale's ice-cyan as the only
-// glow — the bias light behind the desk and the Esc and Enter keys. The PC is
+// glow — the strip under the desk and the Esc and Enter keys. The PC is
 // the one exception: its RGB is lavender, every fan, the pump, the memory and
 // the graphics card alike.
 export const palette = {
@@ -14,8 +14,6 @@ export const palette = {
   lavenderDeep: '#8f76f0',
 
   // the room
-  wall: '#2b2f38',
-  wallTrim: '#1f222a',
   floor: '#4a3a2e',
   rug: '#2f343d',
   night: '#0b0d14',
@@ -57,7 +55,6 @@ export const palette = {
   pot: '#d8d2c8',
   notebook: '#34404d',
   paper: '#efe9dd',
-  books: ['#8fbdc4', '#d6cfc4', '#4b5563', '#a88b6a', '#2f3a47', '#c96f4e'],
 
   // light
   ice: '#8fbdc4',
