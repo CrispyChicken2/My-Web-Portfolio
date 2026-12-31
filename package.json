@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Oscar Hunaut — personal portfolio. Data & AI engineering student.",
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "vite",
