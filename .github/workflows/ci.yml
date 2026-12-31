@@ -5,9 +5,17 @@ on:
     branches: [main]
   pull_request:
 
+# The jobs read the code and nothing more: none of them writes to the
+# repository, so the token they get can only read.
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the run it makes stale. On main
+# nothing is cancelled: every commit there is deployed, so every one is
+# checked to the end.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -15,15 +23,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Setup Node
+      - name: Setup Node (the version in package.json, which Vercel builds with too)
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: package.json
           cache: npm
 
-      - name: Install (reproducible, from lockfile)
-        run: npm ci
+      - name: Install (reproducible, from lockfile; no package runs its install scripts)
+        run: npm ci --ignore-scripts
 
       - name: Audit runtime dependencies
         run: npm audit --omit=dev --audit-level=high
@@ -40,3 +50,50 @@ jobs:
           name: dist
           path: dist
           retention-days: 7
+
+  # The two boundaries in architecture.config.json. Reads the sources only.
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Check the boundaries
+        run: npm run check:architecture
+
+  # A first visit in a real browser, on the build the build job made: the
+  # Room reaches its Start card with no shader compiled late, the Portfolio
+  # opens, and so does the plain version. See docs/pipeline.md.
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: Install (reproducible, from lockfile; no package runs its install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Download the build
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: First visit in Chrome
+        run: npm run test:e2e

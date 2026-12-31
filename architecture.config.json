@@ -1,0 +1,15 @@
+{
+  "rules": [
+    {
+      "name": "seams-import-nothing",
+      "why": "The modules the unit tests reach take everything they need as arguments, so a test can run them without a browser, three.js or React.",
+      "files": ["src/room/quality.js", "src/room/framing.js", "src/screen/windows.js", "src/motion/params.js"]
+    },
+    {
+      "name": "plain-version-stays-plain",
+      "why": "Phones and browsers without WebGL get the plain version; nothing it loads may come from the Room or the Screen.",
+      "entry": "src/main.jsx",
+      "mayNotReach": ["src/room/", "src/screen/"]
+    }
+  ]
+}
