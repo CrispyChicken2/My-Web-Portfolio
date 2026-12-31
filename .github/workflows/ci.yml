@@ -55,3 +55,31 @@ jobs:
 
       - name: Check the boundaries
         run: npm run check:architecture
+
+  # A first visit in a real browser, on the build the build job made: the
+  # Room reaches its Start card with no shader compiled late, the Portfolio
+  # opens, and so does the plain version. See docs/pipeline.md.
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install (reproducible, from lockfile)
+        run: npm ci
+
+      - name: Download the build
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: First visit in Chrome
+        run: npm run test:e2e

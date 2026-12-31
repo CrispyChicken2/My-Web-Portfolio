@@ -217,7 +217,7 @@ export class Experience {
     renderer.setRenderTarget(this.composer.readBuffer)
     await renderer.compileAsync(scene, camera)
     renderer.setRenderTarget(null)
-    if (import.meta.env.DEV) this.compiled = programsOf(renderer, scene)
+    this.compiled = programsOf(renderer, scene)
     report('shaders')
 
     this.listen()
@@ -433,7 +433,7 @@ export class Experience {
 
     this.composer.render(delta)
     this.css.render(this.cssScene, this.camera)
-    if (import.meta.env.DEV && this.compiled) this.checkCompiled()
+    if (this.compiled) this.checkCompiled()
 
     if (this.started) {
       const step = this.quality.step
@@ -444,13 +444,15 @@ export class Experience {
     }
   }
 
-  // In development, after the first frame: did it compile a shader that
-  // build() had not? Then the Loader waited for nothing — see build().
+  // After the first frame: did it compile a shader that build() had not?
+  // Then the Loader waited for nothing — see build(). The count is left on
+  // the stage as data-late-shaders, where the browser test reads it.
   checkCompiled() {
     const late = [...programsOf(this.renderer, this.scene)].filter(
       ([material, program]) => this.compiled.get(material) !== program,
     )
     this.compiled = null
+    this.mount.dataset.lateShaders = String(late.length)
     if (late.length === 0) return
     console.warn(
       `Room: the first frame had to compile shaders for ${late.length} material(s), a stall on every first visit. ` +
