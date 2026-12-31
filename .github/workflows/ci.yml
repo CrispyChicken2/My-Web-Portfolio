@@ -11,11 +11,20 @@ permissions:
   contents: read
 
 # A newer push to a pull request cancels the run it makes stale. On main
-# nothing is cancelled: every commit there is deployed, so every one is
-# checked to the end.
+# nothing is cancelled: every commit there is deployed to staging, so every
+# one is checked to the end.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The Vercel project the site goes to. Neither ID is a secret: both appear in
+# every Vercel comment on a pull request. The token is one, and only the jobs
+# that deploy get it.
+env:
+  VERCEL_ORG_ID: team_Xc5o0ePKY8Th8S08pSJP1HWz
+  VERCEL_PROJECT_ID: prj_XrFEMErP6Zxg8COeQm1QfUGy93Lo
+  VERCEL_CLI: vercel@69.12.0
+  VERCEL_TELEMETRY_DISABLED: '1'
 
 jobs:
   build:
@@ -41,14 +50,29 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build
-        run: npm run build
+      # The site is built once, here, the way Vercel builds it: `vercel build`
+      # runs `npm run build` and packs dist, with vercel.json's headers, into
+      # .vercel/output. That output is what e2e tests, and what staging and
+      # production serve. It needs the project's settings, not a token, so
+      # they are written here.
+      - name: Install the Vercel CLI
+        run: npm install --global "$VERCEL_CLI" --ignore-scripts
 
-      - name: Upload build artifact
+      - name: Build, as Vercel would
+        run: |
+          mkdir -p .vercel
+          cat > .vercel/project.json <<JSON
+          {"projectId": "$VERCEL_PROJECT_ID", "orgId": "$VERCEL_ORG_ID",
+           "settings": {"framework": "vite", "installCommand": "", "nodeVersion": "24.x"}}
+          JSON
+          vercel build --prod
+
+      - name: Upload the build
         uses: actions/upload-artifact@v4
         with:
-          name: dist
-          path: dist
+          name: site
+          path: .vercel/output
+          include-hidden-files: true
           retention-days: 7
 
   # The two boundaries in architecture.config.json. Reads the sources only.
@@ -68,9 +92,9 @@ jobs:
       - name: Check the boundaries
         run: npm run check:architecture
 
-  # A first visit in a real browser, on the build the build job made: the
-  # Room reaches its Start card with no shader compiled late, the Portfolio
-  # opens, and so does the plain version. See docs/pipeline.md.
+  # A first visit in a real browser, on the very files the build job made:
+  # the Room reaches its Start card with no shader compiled late, the
+  # Portfolio opens, and so does the plain version. See docs/pipeline.md.
   e2e:
     needs: build
     runs-on: ubuntu-latest
@@ -92,8 +116,54 @@ jobs:
       - name: Download the build
         uses: actions/download-artifact@v4
         with:
-          name: dist
-          path: dist
+          name: site
+          path: .vercel/output
 
       - name: First visit in Chrome
+        env:
+          SITE_DIR: .vercel/output/static
         run: npm run test:e2e
+
+  # Staging: main only, and only once all three jobs passed on its commit.
+  # The files they passed go to Vercel as they are, with nothing built
+  # again, as a production deployment that does not get the domain. The
+  # Promote workflow gives it the domain. See docs/pipeline.md.
+  deploy-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, architecture, e2e]
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout (for the commit Vercel records)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Install the Vercel CLI
+        run: npm install --global "$VERCEL_CLI" --ignore-scripts
+
+      - name: Download the build
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: .vercel/output
+
+      - name: Deploy it to staging, without building it again
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::The staging environment has no VERCEL_TOKEN secret: nothing deployed."
+            exit 1
+          fi
+          url=$(vercel deploy --prebuilt --prod --skip-domain --yes)
+          echo "Staging is $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
