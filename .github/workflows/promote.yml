@@ -1,0 +1,100 @@
+name: Promote
+
+# Run by hand: Actions → Promote → Run workflow, on main. It gives
+# oscar-hunaut.dev to the very deployment staging last made, and Vercel
+# serves it as it is: nothing is built again. If staging's last deploy did
+# not pass, it promotes nothing, and production keeps what it has.
+# See docs/pipeline.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: read
+
+# One promotion at a time, and none is cancelled halfway.
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: team_Xc5o0ePKY8Th8S08pSJP1HWz
+  VERCEL_PROJECT_ID: prj_XrFEMErP6Zxg8COeQm1QfUGy93Lo
+  VERCEL_CLI: vercel@69.12.0
+  VERCEL_TELEMETRY_DISABLED: '1'
+  PRODUCTION: oscar-hunaut.dev
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: Production
+      url: https://oscar-hunaut.dev
+    steps:
+      # Staging's last deploy, not its last green one: promoting an older
+      # deploy than staging shows would put on production something nobody
+      # is looking at.
+      - name: Find staging's last deploy
+        id: staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deployment=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=staging&per_page=1" --jq '.[0] // empty')
+          if [ -z "$deployment" ]; then
+            echo "::error::Staging has never been deployed: nothing promoted."
+            exit 1
+          fi
+          id=$(jq -r .id <<< "$deployment")
+          sha=$(jq -r .sha <<< "$deployment")
+          status=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=1" --jq '.[0] // empty')
+          state=$(jq -r '.state // "without a status"' <<< "${status:-null}")
+          url=$(jq -r '.environment_url // ""' <<< "${status:-null}")
+          echo "Staging's last deploy: commit ${sha:0:7}, $state, ${url:-no address}"
+          if [ "$state" != success ] || [ -z "$url" ]; then
+            echo "::error::Staging's last deploy, commit ${sha:0:7}, is $state: nothing promoted. Production keeps what it has."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Install the Vercel CLI
+        run: npm install --global "$VERCEL_CLI" --ignore-scripts
+
+      - name: Give it the domain, without building it again
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          STAGING: ${{ steps.staging.outputs.url }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::The Production environment has no VERCEL_TOKEN secret: nothing promoted."
+            exit 1
+          fi
+          vercel promote "$STAGING" --yes --scope "$VERCEL_ORG_ID"
+
+      - name: Check that production serves that very deployment
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          STAGING: ${{ steps.staging.outputs.url }}
+        run: |
+          deployment() {
+            curl -sf -H "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v13/deployments/$1?teamId=$VERCEL_ORG_ID" | jq -r .id
+          }
+          staged=$(deployment "${STAGING#https://}")
+          live=$(deployment "$PRODUCTION")
+          echo "staging: $staged"
+          echo "$PRODUCTION: $live"
+          if [ "$staged" != "$live" ]; then
+            echo "::error::$PRODUCTION does not serve staging's deployment."
+            exit 1
+          fi
