@@ -62,7 +62,7 @@ export class Experience {
     // Not PCFSoftShadowMap: three.js has retired it, and swaps it for this
     // one on the first shadow pass — which would throw away every shader
     // compiled for the old type in build(), and compile them all again.
-    renderer.shadowMap.type = THREE.PCFShadowMap
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.setSize(window.innerWidth, window.innerHeight)
     renderer.domElement.className = 'room-canvas'
     this.mount.appendChild(renderer.domElement)
