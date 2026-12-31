@@ -1,6 +1,9 @@
 // The Screen's window manager, as a reducer: which windows are open, where,
 // in what order, and in what state. Kept free of React and the DOM so the
 // rules about focus and stacking can be tested on their own.
+import { MathUtils } from 'three'
+
+const { clamp } = MathUtils
 
 export const DESKTOP = { width: 1720, height: 720, taskbar: 48 }
 
@@ -20,10 +23,10 @@ export const initialWindows = { windows: [], focused: null, top: 0 }
 export function constrain({ x, y, width, height }) {
   const grip = 120
   return {
-    x: Math.min(Math.max(x, grip - width), DESKTOP.width - grip),
-    y: Math.min(Math.max(y, 0), DESKTOP.height - DESKTOP.taskbar - 32),
-    width: Math.max(360, Math.min(width, DESKTOP.width)),
-    height: Math.max(240, Math.min(height, DESKTOP.height - DESKTOP.taskbar)),
+    x: clamp(x, grip - width, DESKTOP.width - grip),
+    y: clamp(y, 0, DESKTOP.height - DESKTOP.taskbar - 32),
+    width: clamp(width, 360, DESKTOP.width),
+    height: clamp(height, 240, DESKTOP.height - DESKTOP.taskbar),
   }
 }
 
