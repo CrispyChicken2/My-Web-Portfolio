@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 # A newer push to a pull request cancels the run it makes stale. On main
-# nothing is cancelled: every commit there is deployed, so every one is
-# checked to the end.
+# nothing is cancelled: every commit there is deployed to staging, so every
+# one is checked to the end.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -123,3 +123,47 @@ jobs:
         env:
           SITE_DIR: .vercel/output/static
         run: npm run test:e2e
+
+  # Staging: main only, and only once all three jobs passed on its commit.
+  # The files they passed go to Vercel as they are, with nothing built
+  # again, as a production deployment that does not get the domain. The
+  # Promote workflow gives it the domain. See docs/pipeline.md.
+  deploy-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, architecture, e2e]
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout (for the commit Vercel records)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Install the Vercel CLI
+        run: npm install --global "$VERCEL_CLI" --ignore-scripts
+
+      - name: Download the build
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: .vercel/output
+
+      - name: Deploy it to staging, without building it again
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::The staging environment has no VERCEL_TOKEN secret: nothing deployed."
+            exit 1
+          fi
+          url=$(vercel deploy --prebuilt --prod --skip-domain --yes)
+          echo "Staging is $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
