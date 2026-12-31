@@ -1,9 +1,9 @@
 // The Screen's window manager, as a reducer: which windows are open, where,
 // in what order, and in what state. Kept free of React and the DOM so the
 // rules about focus and stacking can be tested on their own.
-import { MathUtils } from 'three'
 
-const { clamp } = MathUtils
+// A value held between two bounds.
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
 export const DESKTOP = { width: 1720, height: 720, taskbar: 48 }
 
