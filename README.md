@@ -26,7 +26,7 @@ For the vocabulary used throughout (Field, Deck, Rail, Figure, Signal, Tone,
 Panel, Zoom moment…), see [CONTEXT.md](./CONTEXT.md).
 
 **Stack:** React 18 · Vite · Tailwind CSS · Framer Motion · Vitest ·
-`@shadergradient/react` (react-three-fiber).
+Playwright · `@shadergradient/react` (react-three-fiber).
 
 ---
 
@@ -37,11 +37,13 @@ npm install        # .npmrc handles peer-dependency resolution
 npm run dev        # http://localhost:5173
 npm test           # run the tests once
 npm run test:watch # watch mode
+npm run check:architecture # the two import rules (docs/pipeline.md)
+npm run test:e2e   # a first visit in Chrome; build first
 npm run build      # production build → /dist
 npm run preview    # serve the production build locally
 ```
 
-Requires **Node ≥ 20**.
+Requires **Node 24**, as `package.json` says; CI and Vercel use it too.
 
 Three pages are served: `/` (the Room), `/screen.html` (the Screen on its
 own, powered on) and `/classic.html` (the plain version). On the Room,
@@ -291,9 +293,20 @@ build pipeline and no production dependency.
 - **`src/screen/windows.test.js`** — the Screen's window manager: one window
   per app, focus and stacking, and no window dragged out of reach.
 
-Deliberately not tested: anything browser-driven, and any visual regression
-snapshot. This is a presentation layer; the assertions would break on every
-design tweak and catch nothing a human reviewer would not see first.
+Two more checks run in CI, and locally on demand:
+
+- **`npm run check:architecture`** — the modules above import nothing, and
+  the plain version reaches nothing in `src/room/` or `src/screen/`. The
+  rules, and why each exists, are in `architecture.config.json`.
+- **`npm run test:e2e`** (`e2e/first-visit.e2e.js`) — a first visit in
+  Chrome, on the production build: the Room reaches its Start card with no
+  shader compiled late, Start opens the Portfolio, the plain version opens,
+  and no page throws. Run `npm run build` first.
+
+Deliberately not tested: any visual regression snapshot. This is a
+presentation layer; the assertions would break on every design tweak and
+catch nothing a human reviewer would not see first. What else the pipeline
+would not catch is in [docs/pipeline.md](./docs/pipeline.md).
 
 ---
 
@@ -301,9 +314,15 @@ design tweak and catch nothing a human reviewer would not see first.
 
 Static site (Vite → `dist/`), no backend, no runtime secrets.
 
-- **CI** (`.github/workflows/ci.yml`): on every push / PR to `main` →
-  `npm ci` → audit runtime deps → **test** → build → upload the `dist`
-  artifact. A failing test fails CI.
+- **CI** (`.github/workflows/ci.yml`), on every pull request and every push
+  to `main`, on Node 24. Three jobs:
+  - `build`: `npm ci`, audit runtime deps, **test**, build, upload `dist`;
+  - `architecture`: the two import rules;
+  - `e2e`: `dist` in Chrome, as a first visit.
+
+  A ruleset lets `main` take only pull requests on which all three pass,
+  with no bypass. What each job proves, what none of them would catch, and
+  what a push costs are in [docs/pipeline.md](./docs/pipeline.md).
 - **Hosting — Vercel:** import the GitHub repo at
   [vercel.com/new](https://vercel.com/new); Vite is auto-detected (build
   `npm run build`, output `dist`). Every push to `main` deploys to production,
@@ -333,9 +352,14 @@ Static site (Vite → `dist/`), no backend, no runtime secrets.
 ├── vite.config.js                # Vite + Vitest + three pages + build-time CSP
 ├── vercel.json                   # security headers + asset caching
 ├── .npmrc                        # legacy-peer-deps=true (required to build)
-├── .github/workflows/ci.yml      # CI: install → audit → test → build
+├── .github/workflows/ci.yml      # CI: build · architecture · e2e
+├── architecture.config.json      # the import rules, each with its reason
+├── scripts/check-architecture.mjs# checks them (npm run check:architecture)
+├── playwright.config.js          # Chrome, with software WebGL
+├── e2e/first-visit.e2e.js        # a first visit, in Chrome
 ├── CONTEXT.md                    # the shared vocabulary
 ├── docs/adr/                     # architecture decision records
+├── docs/pipeline.md              # what CI proves, misses and costs
 ├── public/
 │   ├── robots.txt · favicon.svg
 │   └── assets/                   # self-hosted .woff2 + profile/renovtacana.webp
