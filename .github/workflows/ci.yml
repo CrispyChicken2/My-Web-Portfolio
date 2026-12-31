@@ -32,8 +32,8 @@ jobs:
           node-version-file: package.json
           cache: npm
 
-      - name: Install (reproducible, from lockfile)
-        run: npm ci
+      - name: Install (reproducible, from lockfile; no package runs its install scripts)
+        run: npm ci --ignore-scripts
 
       - name: Audit runtime dependencies
         run: npm audit --omit=dev --audit-level=high
@@ -86,8 +86,8 @@ jobs:
           node-version-file: package.json
           cache: npm
 
-      - name: Install (reproducible, from lockfile)
-        run: npm ci
+      - name: Install (reproducible, from lockfile; no package runs its install scripts)
+        run: npm ci --ignore-scripts
 
       - name: Download the build
         uses: actions/download-artifact@v4
