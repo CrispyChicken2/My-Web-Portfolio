@@ -19,8 +19,10 @@ export default defineConfig({
     reducedMotion: 'reduce',
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
   },
+  // SITE_DIR is the folder to serve: dist locally, and in CI the static files
+  // of .vercel/output, the ones staging and production get.
   webServer: {
-    command: 'npx vite preview --port 4173 --strictPort',
+    command: `npx vite preview --port 4173 --strictPort --outDir ${process.env.SITE_DIR ?? 'dist'}`,
     url: 'http://localhost:4173/classic.html',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

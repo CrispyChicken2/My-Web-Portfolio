@@ -42,3 +42,6 @@ pnpm-debug.log*
 # Playwright
 test-results/
 playwright-report/
+
+# Vercel (CI writes .vercel/project.json; vercel build writes .vercel/output)
+.vercel/

@@ -17,6 +17,15 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The Vercel project the site goes to. Neither ID is a secret: both appear in
+# every Vercel comment on a pull request. The token is one, and only the jobs
+# that deploy get it.
+env:
+  VERCEL_ORG_ID: team_Xc5o0ePKY8Th8S08pSJP1HWz
+  VERCEL_PROJECT_ID: prj_XrFEMErP6Zxg8COeQm1QfUGy93Lo
+  VERCEL_CLI: vercel@69.12.0
+  VERCEL_TELEMETRY_DISABLED: '1'
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,14 +50,29 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build
-        run: npm run build
+      # The site is built once, here, the way Vercel builds it: `vercel build`
+      # runs `npm run build` and packs dist, with vercel.json's headers, into
+      # .vercel/output. That output is what e2e tests, and what staging and
+      # production serve. It needs the project's settings, not a token, so
+      # they are written here.
+      - name: Install the Vercel CLI
+        run: npm install --global "$VERCEL_CLI" --ignore-scripts
 
-      - name: Upload build artifact
+      - name: Build, as Vercel would
+        run: |
+          mkdir -p .vercel
+          cat > .vercel/project.json <<JSON
+          {"projectId": "$VERCEL_PROJECT_ID", "orgId": "$VERCEL_ORG_ID",
+           "settings": {"framework": "vite", "installCommand": "", "nodeVersion": "24.x"}}
+          JSON
+          vercel build --prod
+
+      - name: Upload the build
         uses: actions/upload-artifact@v4
         with:
-          name: dist
-          path: dist
+          name: site
+          path: .vercel/output
+          include-hidden-files: true
           retention-days: 7
 
   # The two boundaries in architecture.config.json. Reads the sources only.
@@ -68,9 +92,9 @@ jobs:
       - name: Check the boundaries
         run: npm run check:architecture
 
-  # A first visit in a real browser, on the build the build job made: the
-  # Room reaches its Start card with no shader compiled late, the Portfolio
-  # opens, and so does the plain version. See docs/pipeline.md.
+  # A first visit in a real browser, on the very files the build job made:
+  # the Room reaches its Start card with no shader compiled late, the
+  # Portfolio opens, and so does the plain version. See docs/pipeline.md.
   e2e:
     needs: build
     runs-on: ubuntu-latest
@@ -92,8 +116,10 @@ jobs:
       - name: Download the build
         uses: actions/download-artifact@v4
         with:
-          name: dist
-          path: dist
+          name: site
+          path: .vercel/output
 
       - name: First visit in Chrome
+        env:
+          SITE_DIR: .vercel/output/static
         run: npm run test:e2e
