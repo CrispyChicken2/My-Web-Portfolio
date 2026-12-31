@@ -12,7 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check:architecture": "node scripts/check-architecture.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^8.18.0",
