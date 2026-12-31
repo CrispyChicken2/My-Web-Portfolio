@@ -1,9 +1,14 @@
 # The pipeline
 
-What runs before a change reaches `main`, what it proves, what it would not
-see, and what it costs. The workflow is `.github/workflows/ci.yml`. The site
-itself is deployed by Vercel, which builds every pull request as a preview and
-`main` as production.
+What runs before a change reaches `main` and production, what it proves,
+what it would not see, and what it costs. Two workflows:
+
+- `.github/workflows/ci.yml` checks every change, and deploys `main` to
+  staging;
+- `.github/workflows/promote.yml`, run by hand, puts staging on production.
+
+Vercel also builds every pull request as a preview, from its source, to look
+at. A preview is never promoted.
 
 ## The three jobs
 
@@ -15,9 +20,9 @@ read-only token, and no checkout keeps it.
 
 | Job | What it proves | Takes |
 | --- | --- | --- |
-| `build` | The lockfile installs with no package's install scripts. No runtime dependency has a known advisory of high severity or worse. The 44 unit tests pass. The site builds. The build is uploaded as `dist`. | 12–20 s |
+| `build` | The lockfile installs with no package's install scripts. No runtime dependency has a known advisory of high severity or worse. The 44 unit tests pass. The site builds once, with `vercel build`, into the form Vercel serves without building: `.vercel/output`, uploaded as `site`. | 12–25 s |
 | `architecture` | The two rules in `architecture.config.json` hold. See below. | 4–13 s |
-| `e2e` | Once `build` is done: its `dist`, served by `vite preview`, works in Chrome as a first visit. See below. | 48–95 s |
+| `e2e` | Once `build` is done: its static files, served by `vite preview`, work in Chrome as a first visit. See below. | 48–95 s |
 
 **`architecture`** runs `scripts/check-architecture.mjs`, which needs no
 dependency:
@@ -71,8 +76,47 @@ Rulesets), with no bypass, the owner included:
   branch that is up to date with `main`.
 
 SonarCloud's quality gate and Vercel's preview also report on every pull
-request, but neither is required. SonarCloud failed #47 on its security
+request, but neither is required. Neither is `deploy-staging`: it runs on
+`main` only, after the merge. SonarCloud failed #47 on its security
 rating, which turned up three real findings, all fixed in that pull request.
+
+## Staging and production
+
+Vercel no longer deploys `main` by itself: `vercel.json` turns its Git
+deployments off for `main`. Production changes only by promotion.
+
+**Staging.** On `main` only, once `build`, `architecture` and `e2e` have
+passed on the commit, `deploy-staging` uploads the `site` they passed, as it
+is: `vercel deploy --prebuilt --prod --skip-domain`.
+
+- It is a production deployment, built once for its commit, that does not get
+  `oscar-hunaut.dev`.
+- GitHub records it in the `staging` environment, with its address. Vercel
+  asks for a login to open that address.
+- A red job stops it: `deploy-staging` needs all three, and a job whose need
+  failed does not run.
+
+**The promotion.** Actions → Promote → Run workflow, on `main`.
+
+- It reads staging's last deploy from GitHub.
+- If that deploy passed, `vercel promote` gives `oscar-hunaut.dev` to that
+  very deployment. Nothing is built again.
+- It then checks, through Vercel's API, that the domain serves that
+  deployment's ID.
+
+**When staging's last deploy failed**, is still running, or never happened,
+the promotion stops red and promotes nothing. Production keeps what it has. It
+does not fall back to an older deploy that passed: that would put on
+production something staging no longer shows.
+
+**The token.** `VERCEL_TOKEN` is a secret of the `staging` and `Production`
+environments only, and only `main` can deploy to `staging`. No job on a pull
+request gets it: `vercel build` needs the project's settings, not a token,
+and the workflow writes them.
+
+**Going back.** Promote does only one thing: staging's last deploy. To put an
+older deployment back, use Vercel's Instant Rollback, in the dashboard or with
+`vercel rollback`.
 
 ## Seen stopping a real mistake
 
@@ -107,7 +151,7 @@ a single `build` job, let through.
 | A Room that got slower without compiling anything late: a heavier texture, more geometry | `e2e` times nothing. Software rendering on a shared runner varied from 48 to 95 s for the same code. | Timing on real visitors' machines, in production: the time to the Start card, reported from the page, on real-user monitoring such as Vercel Speed Insights |
 | A Room that looks wrong: the light's colour, an object gone | `e2e` checks that the Room reaches its Start card and opens the Portfolio, not what it looks like | A screenshot comparison from a fixed Viewpoint, end to end. Not done: SwiftShader's pixels are not a GPU's, so it would break on every design tweak. A person looks at the Vercel preview instead. |
 | A phone sent to the Room instead of the plain version | `e2e` opens a 1280 × 800 window. Anything narrower than 820 or lower than 480 should go to `/classic.html`. | One more end-to-end test at a phone's size, such as 390 × 844, expecting `/classic.html`. About a second, in the same job. |
-| A build that works in CI but not on Vercel: an environment variable, its build image | `e2e` opens CI's build. Vercel builds the same commit again, on the same Node. | The same browser test against the Vercel preview URL, end to end on the real deployment, run when the preview is ready |
+| A staging deploy that does not work although its files passed: a header or a route only Vercel applies | `e2e` tests the files before they are deployed. Nothing opens staging itself, which asks for a Vercel login. | The same browser test against staging's address, end to end on the real deployment, with Vercel's protection bypass for automation, before Promote is allowed to run |
 | An advisory published after a merge | `npm audit` runs only when something is pushed | The same audit on a weekly schedule |
 
 ## What one push costs

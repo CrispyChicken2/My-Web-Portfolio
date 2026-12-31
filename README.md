@@ -315,19 +315,26 @@ would not catch is in [docs/pipeline.md](./docs/pipeline.md).
 Static site (Vite → `dist/`), no backend, no runtime secrets.
 
 - **CI** (`.github/workflows/ci.yml`), on every pull request and every push
-  to `main`, on Node 24. Three jobs:
-  - `build`: `npm ci`, audit runtime deps, **test**, build, upload `dist`;
+  to `main`, on Node 24. Three jobs check every change:
+  - `build`: `npm ci`, audit runtime deps, **test**, `vercel build`, upload
+    the result as `site`;
   - `architecture`: the two import rules;
-  - `e2e`: `dist` in Chrome, as a first visit.
+  - `e2e`: those files in Chrome, as a first visit.
 
   A ruleset lets `main` take only pull requests on which all three pass,
-  with no bypass. What each job proves, what none of them would catch, and
-  what a push costs are in [docs/pipeline.md](./docs/pipeline.md).
-- **Hosting — Vercel:** import the GitHub repo at
+  with no bypass. On `main`, a fourth job, `deploy-staging`, uploads the
+  `site` they passed to Vercel as staging, unbuilt.
+- **Production** changes only when the **Promote** workflow
+  (`.github/workflows/promote.yml`) is run by hand. It gives
+  `oscar-hunaut.dev` to staging's last deploy if that deploy passed, and
+  promotes nothing otherwise. What each job proves, what none of them would
+  catch, and what a push costs are in [docs/pipeline.md](./docs/pipeline.md).
+- **Hosting — Vercel:** the GitHub repo is imported at
   [vercel.com/new](https://vercel.com/new); Vite is auto-detected (build
-  `npm run build`, output `dist`). Every push to `main` deploys to production,
-  every PR gets a preview URL. Add the `oscar-hunaut.dev` domain under
-  Settings → Domains.
+  `npm run build`, output `dist`). Every PR gets a preview URL, to look at.
+  `vercel.json` turns off Vercel's own deployments of `main`. The
+  `oscar-hunaut.dev` domain is under Settings → Domains. CI needs a
+  `VERCEL_TOKEN` secret in the `staging` and `Production` environments.
 - `vercel.json` adds security headers (HSTS, `nosniff`, `Permissions-Policy`,
   and `X-Frame-Options: SAMEORIGIN` with `frame-ancestors 'self'` — the Room
   frames the Screen, nobody else may frame anything) and a 1-year immutable
@@ -350,9 +357,10 @@ Static site (Vite → `dist/`), no backend, no runtime secrets.
 ├── screen.html                   # the Screen, shown on the Room's monitor
 ├── classic.html                  # the plain version
 ├── vite.config.js                # Vite + Vitest + three pages + build-time CSP
-├── vercel.json                   # security headers + asset caching
+├── vercel.json                   # headers, caching; no Git deploys of main
 ├── .npmrc                        # legacy-peer-deps=true (required to build)
-├── .github/workflows/ci.yml      # CI: build · architecture · e2e
+├── .github/workflows/ci.yml      # CI: build · architecture · e2e · staging
+├── .github/workflows/promote.yml # staging → production, run by hand
 ├── architecture.config.json      # the import rules, each with its reason
 ├── scripts/check-architecture.mjs# checks them (npm run check:architecture)
 ├── playwright.config.js          # Chrome, with software WebGL
